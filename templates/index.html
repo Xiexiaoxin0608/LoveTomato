@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 番茄小说排行榜管理系统{% endblock %}
+{% block page_title %}首页{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 统计卡片 -->
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-book fa-2x mb-3"></i>
+                <h3>{{ stats|sum(attribute='count') if stats else 0 }}</h3>
+                <p class="mb-0">总书籍数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-tags fa-2x mb-3"></i>
+                <h3>{{ stats|length if stats else 0 }}</h3>
+                <p class="mb-0">分类数量</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x mb-3"></i>
+                <h3>{{ history|length if history else 0 }}</h3>
+                <p class="mb-0">爬取次数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fa-2x mb-3"></i>
+                <h3>{{ (history[0].scraped_at|string)[:10] if history else 'N/A' }}</h3>
+                <p class="mb-0">最后更新</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 分类统计 -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie"></i> 分类统计
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if stats %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>分类</th>
+                                    <th>书籍数</th>
+                                    <th>最后更新</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stat in stats %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-primary">{{ stat.category }}</span>
+                                    </td>
+                                    <td>{{ stat.count }}</td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ stat.last_update[:16] if stat.last_update else 'N/A' }}
+                                        </small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <p>暂无数据</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近爬取记录 -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history"></i> 最近爬取记录
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if history %}
+                    <div class="list-group list-group-flush">
+                        {% for record in history %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ record.category }}</strong>
+                                <br>
+                                <small class="text-muted">{{ record.scraped_at[:16] }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-success">{{ record.books_count }} 本</span>
+                                <br>
+                                <small class="text-muted">{{ record.status }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-clock fa-3x mb-3"></i>
+                        <p>暂无爬取记录</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快速操作 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt"></i> 快速操作
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('scrape_data') }}" class="btn btn-primary w-100">
+                            <i class="fas fa-spider"></i> 立即爬取
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('books') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-list"></i> 查看书籍
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('schedule_scrape') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-clock"></i> 定时任务
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('analytics') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-chart-line"></i> 数据分析
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 数据管理操作 -->
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-database"></i> 数据管理
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 mb-2">
+                                        <button class="btn btn-outline-danger w-100" onclick="deleteAllData()">
+                                            <i class="fas fa-trash"></i> 删除所有数据
+                                        </button>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <button class="btn btn-outline-warning w-100" onclick="deleteCategoryData('西方奇幻')">
+                                            <i class="fas fa-trash"></i> 删除西方奇幻数据
+                                        </button>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <button class="btn btn-outline-warning w-100" onclick="deleteCategoryData('东方仙侠')">
+                                            <i class="fas fa-trash"></i> 删除东方仙侠数据
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 批量删除功能
+function deleteAllData() {
+    if (confirm('确定要删除所有数据吗？此操作不可撤销！')) {
+        $.ajax({
+            url: '{{ url_for("api_delete") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                type: 'all'
+            }),
+            success: function(response) {
+                if (response.success) {
+                    alert(response.message);
+                    location.reload();
+                } else {
+                    alert('删除失败: ' + response.message);
+                }
+            },
+            error: function() {
+                alert('删除失败，请重试');
+            }
+        });
+    }
+}
+
+function deleteCategoryData(category) {
+    if (confirm(`确定要删除分类 "${category}" 的所有数据吗？此操作不可撤销！`)) {
+        $.ajax({
+            url: '{{ url_for("api_delete") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                type: 'category',
+                target: category
+            }),
+            success: function(response) {
+                if (response.success) {
+                    alert(response.message);
+                    location.reload();
+                } else {
+                    alert('删除失败: ' + response.message);
+                }
+            },
+            error: function() {
+                alert('删除失败，请重试');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

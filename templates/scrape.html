@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}数据爬取 - 番茄小说排行榜管理系统{% endblock %}
+{% block page_title %}数据爬取{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-spider"></i> 数据爬取设置
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="scrapeForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">选择分类</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="all">全部分类</option>
+                                <option value="西方奇幻">西方奇幻</option>
+                                <option value="东方仙侠">东方仙侠</option>
+                                <option value="科幻末世">科幻末世</option>
+                                <option value="都市日常">都市日常</option>
+                                <option value="都市修真">都市修真</option>
+                                <option value="都市高武">都市高武</option>
+                                <option value="历史古代">历史古代</option>
+                                <option value="战神赘婿">战神赘婿</option>
+                                <option value="都市种田">都市种田</option>
+                                <option value="传统玄幻">传统玄幻</option>
+                                <option value="历史脑洞">历史脑洞</option>
+                                <option value="悬疑脑洞">悬疑脑洞</option>
+                                <option value="都市脑洞">都市脑洞</option>
+                                <option value="玄幻脑洞">玄幻脑洞</option>
+                                <option value="悬疑灵异">悬疑灵异</option>
+                                <option value="抗战谍战">抗战谍战</option>
+                                <option value="游戏体育">游戏体育</option>
+                                <option value="动漫衍生">动漫衍生</option>
+                                <option value="男频衍生">男频衍生</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">爬取模式</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="testMode" name="test_mode">
+                                <label class="form-check-label" for="testMode">
+                                    测试模式（仅爬取前3个分类）
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="scrapeBtn">
+                            <i class="fas fa-play"></i> 开始爬取
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> 爬取说明
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>全部分类</strong>: 爬取所有19个分类的数据
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>单分类</strong>: 只爬取指定分类的数据
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>测试模式</strong>: 仅爬取前3个分类，用于测试
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                        <strong>注意</strong>: 爬取过程可能需要几分钟时间
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar"></i> 爬取统计
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="scrapeStats">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-chart-line fa-2x mb-2"></i>
+                        <p>暂无爬取记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 爬取进度 -->
+<div class="row mt-4" id="progressSection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-spinner fa-spin"></i> 爬取进度
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="progress mb-3">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%" id="progressBar">
+                        0%
+                    </div>
+                </div>
+                <div id="progressText" class="text-center">
+                    准备开始爬取...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 爬取结果 -->
+<div class="row mt-4" id="resultSection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-check-circle"></i> 爬取结果
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    $('#scrapeForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            category: $('#category').val(),
+            test_mode: $('#testMode').is(':checked')
+        };
+        
+        // 显示进度条
+        $('#progressSection').show();
+        $('#resultSection').hide();
+        $('#scrapeBtn').prop('disabled', true);
+        
+        // 模拟进度更新
+        let progress = 0;
+        const progressInterval = setInterval(function() {
+            progress += Math.random() * 10;
+            if (progress > 90) progress = 90;
+            $('#progressBar').css('width', progress + '%').text(Math.round(progress) + '%');
+        }, 500);
+        
+        // 发送爬取请求
+        $.ajax({
+            url: '{{ url_for("scrape_data") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                clearInterval(progressInterval);
+                $('#progressBar').css('width', '100%').text('100%');
+                
+                setTimeout(function() {
+                    $('#progressSection').hide();
+                    $('#resultSection').show();
+                    
+                    if (response.success) {
+                        $('#resultContent').html(`
+                            <div class="alert alert-success">
+                                <h6><i class="fas fa-check-circle"></i> 爬取成功！</h6>
+                                <p class="mb-0">${response.message}</p>
+                            </div>
+                            <div class="text-center mt-3">
+                                <a href="{{ url_for('books') }}" class="btn btn-primary">
+                                    <i class="fas fa-list"></i> 查看书籍列表
+                                </a>
+                                <a href="{{ url_for('analytics') }}" class="btn btn-outline-primary">
+                                    <i class="fas fa-chart-line"></i> 数据分析
+                                </a>
+                            </div>
+                        `);
+                    } else {
+                        $('#resultContent').html(`
+                            <div class="alert alert-danger">
+                                <h6><i class="fas fa-exclamation-triangle"></i> 爬取失败</h6>
+                                <p class="mb-0">${response.message}</p>
+                            </div>
+                        `);
+                    }
+                }, 1000);
+            },
+            error: function(xhr, status, error) {
+                clearInterval(progressInterval);
+                $('#progressSection').hide();
+                $('#resultSection').show();
+                
+                $('#resultContent').html(`
+                    <div class="alert alert-danger">
+                        <h6><i class="fas fa-exclamation-triangle"></i> 请求失败</h6>
+                        <p class="mb-0">网络错误或服务器异常</p>
+                    </div>
+                `);
+            },
+            complete: function() {
+                $('#scrapeBtn').prop('disabled', false);
+            }
+        });
+    });
+    
+    // 加载爬取统计
+    loadScrapeStats();
+});
+
+function loadScrapeStats() {
+    $.get('{{ url_for("api_stats") }}', function(data) {
+        if (data.category_stats && data.category_stats.length > 0) {
+            let totalBooks = data.category_stats.reduce((sum, stat) => sum + stat.count, 0);
+            let html = `
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">${totalBooks}</h4>
+                        <small class="text-muted">总书籍数</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">${data.category_stats.length}</h4>
+                        <small class="text-muted">分类数</small>
+                    </div>
+                </div>
+            `;
+            $('#scrapeStats').html(html);
+        }
+    });
+}
+</script>
+{% endblock %}

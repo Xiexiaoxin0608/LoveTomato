@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}数据分析 - 番茄小说排行榜管理系统{% endblock %}
+{% block page_title %}数据分析{% endblock %}
+
+{% block content %}
+
+<!-- 单本书籍趋势分析 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line"></i> 单本书籍趋势分析
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="bookSelector" class="form-label">选择书籍：</label>
+                        <select class="form-select" id="bookSelector">
+                            <option value="">请选择一本书籍...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">趋势说明：</label>
+                        <p class="text-muted mb-0">选择书籍后，将显示该书在读数随时间的变化趋势</p>
+                    </div>
+                </div>
+                <div id="bookTrendChart" style="height: 400px;">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-chart-line fa-3x mb-3"></i>
+                        <p>请选择一本书籍查看趋势</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据统计卡片 -->
+<div class="row mt-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-book fa-2x mb-3"></i>
+                <h3 id="totalBooks">-</h3>
+                <p class="mb-0">总书籍数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-tags fa-2x mb-3"></i>
+                <h3 id="totalCategories">-</h3>
+                <p class="mb-0">分类数量</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-eye fa-2x mb-3"></i>
+                <h3 id="avgReadCount">-</h3>
+                <p class="mb-0">平均在读数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-user fa-2x mb-3"></i>
+                <h3 id="totalAuthors">-</h3>
+                <p class="mb-0">作者数量</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据表格 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-table"></i> 详细数据
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>书名</th>
+                                <th>作者</th>
+                                <th>分类</th>
+                                <th>在读数</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">
+                                    <i class="fas fa-spinner fa-spin"></i> 加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // 加载数据
+    loadDataTable();
+    loadStatistics();
+    loadBookSelector();
+    
+    // 书籍选择器事件
+    $('#bookSelector').on('change', function() {
+        const bookId = $(this).val();
+        if (bookId) {
+            loadBookTrend(bookId);
+        } else {
+            $('#bookTrendChart').html('<div class="text-center text-muted py-5"><i class="fas fa-chart-line fa-3x mb-3"></i><p>请选择一本书籍查看趋势</p></div>');
+        }
+    });
+});
+
+
+function loadDataTable() {
+    $.get('{{ url_for("api_books") }}?limit=50', function(data) {
+        let html = '';
+        if (data && data.length > 0) {
+            data.forEach(function(book, index) {
+                html += `
+                    <tr>
+                        <td><span class="badge bg-primary">#${index + 1}</span></td>
+                        <td>
+                            <strong>${book.title}</strong>
+                            ${book.description ? '<br><small class="text-muted">' + book.description.substring(0, 50) + '...</small>' : ''}
+                        </td>
+                        <td>${book.author}</td>
+                        <td><span class="badge bg-secondary">${book.category}</span></td>
+                        <td>
+                            <span class="badge bg-info">
+                                ${book.read_count ? book.read_count.toLocaleString() : 0}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-${book.status === '连载中' ? 'success' : 'secondary'}">
+                                ${book.status}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+        } else {
+            html = '<tr><td colspan="6" class="text-center text-muted">暂无数据</td></tr>';
+        }
+        $('#dataTableBody').html(html);
+    });
+}
+
+function loadStatistics() {
+    $.get('{{ url_for("api_stats") }}', function(data) {
+        if (data.category_stats) {
+            // 总书籍数
+            const totalBooks = data.category_stats.reduce((sum, stat) => sum + stat.count, 0);
+            $('#totalBooks').text(totalBooks.toLocaleString());
+            
+            // 分类数量
+            $('#totalCategories').text(data.category_stats.length);
+            
+            // 加载详细数据计算其他统计
+            $.get('{{ url_for("api_books") }}', function(books) {
+                if (books && books.length > 0) {
+                    // 平均在读数
+                    const totalReadCount = books.reduce((sum, book) => sum + (book.read_count || 0), 0);
+                    const avgReadCount = Math.round(totalReadCount / books.length);
+                    $('#avgReadCount').text(avgReadCount.toLocaleString());
+                    
+                    // 作者数量
+                    const uniqueAuthors = new Set(books.map(book => book.author)).size;
+                    $('#totalAuthors').text(uniqueAuthors);
+                }
+            });
+        }
+    });
+}
+
+function loadBookSelector() {
+    $.get('{{ url_for("api_books") }}', function(data) {
+        let options = '<option value="">请选择一本书籍...</option>';
+        if (data && data.length > 0) {
+            data.forEach(function(book) {
+                options += `<option value="${book.id}">${book.title} - ${book.author}</option>`;
+            });
+        }
+        $('#bookSelector').html(options);
+    });
+}
+
+function loadBookTrend(bookId) {
+    // 显示加载状态
+    $('#bookTrendChart').html('<div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x mb-3"></i><p>正在加载趋势数据...</p></div>');
+    
+    // 获取书籍历史数据
+    $.get(`/api/book-trend/${bookId}`, function(data) {
+        if (data && data.length > 0) {
+            // 创建趋势图
+            const trace = {
+                x: data.map(d => d.scraped_at),
+                y: data.map(d => parseInt(d.read_count) || 0),
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: '在读数',
+                line: { color: '#007bff' },
+                marker: { size: 8 }
+            };
+            
+            const layout = {
+                title: {
+                    text: data[0].title + ' - 在读数趋势',
+                    font: { size: 16 }
+                },
+                xaxis: {
+                    title: '时间',
+                    type: 'date'
+                },
+                yaxis: {
+                    title: '在读数',
+                    tickformat: ','
+                },
+                hovermode: 'closest'
+            };
+            
+            Plotly.newPlot('bookTrendChart', [trace], layout);
+        } else {
+            $('#bookTrendChart').html('<div class="text-center text-muted py-5"><i class="fas fa-chart-line fa-3x mb-3"></i><p>暂无历史数据</p></div>');
+        }
+    }).fail(function() {
+        $('#bookTrendChart').html('<div class="text-center text-danger py-5"><i class="fas fa-exclamation-triangle fa-3x mb-3"></i><p>数据加载失败</p></div>');
+    });
+}
+</script>
+{% endblock %}

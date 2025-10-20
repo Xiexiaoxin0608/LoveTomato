@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}定时任务 - 番茄小说排行榜管理系统{% endblock %}
+{% block page_title %}定时任务{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-clock"></i> 定时爬取设置
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="scheduleForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="time" class="form-label">爬取时间</label>
+                            <input type="time" class="form-control" id="time" name="time" value="09:00">
+                            <div class="form-text">设置每天自动爬取的时间</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">爬取分类</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="all">全部分类</option>
+                                <option value="西方奇幻">西方奇幻</option>
+                                <option value="东方仙侠">东方仙侠</option>
+                                <option value="科幻末世">科幻末世</option>
+                                <option value="都市日常">都市日常</option>
+                                <option value="都市修真">都市修真</option>
+                                <option value="都市高武">都市高武</option>
+                                <option value="历史古代">历史古代</option>
+                                <option value="战神赘婿">战神赘婿</option>
+                                <option value="都市种田">都市种田</option>
+                                <option value="传统玄幻">传统玄幻</option>
+                                <option value="历史脑洞">历史脑洞</option>
+                                <option value="悬疑脑洞">悬疑脑洞</option>
+                                <option value="都市脑洞">都市脑洞</option>
+                                <option value="玄幻脑洞">玄幻脑洞</option>
+                                <option value="悬疑灵异">悬疑灵异</option>
+                                <option value="抗战谍战">抗战谍战</option>
+                                <option value="游戏体育">游戏体育</option>
+                                <option value="动漫衍生">动漫衍生</option>
+                                <option value="男频衍生">男频衍生</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enabled" name="enabled">
+                            <label class="form-check-label" for="enabled">
+                                启用定时任务
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="saveBtn">
+                            <i class="fas fa-save"></i> 保存设置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> 定时任务说明
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>自动爬取</strong>: 每天定时自动爬取数据
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>灵活配置</strong>: 可选择爬取全部分类或指定分类
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success"></i>
+                        <strong>后台运行</strong>: 无需人工干预，自动执行
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                        <strong>注意</strong>: 请确保服务器24小时运行
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history"></i> 任务状态
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="taskStatus">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-clock fa-2x mb-2"></i>
+                        <p>暂无定时任务</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 任务历史 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> 任务执行历史
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="taskHistory">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-3"></i>
+                        <p>暂无任务执行记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    $('#scheduleForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            time: $('#time').val(),
+            category: $('#category').val(),
+            enabled: $('#enabled').is(':checked')
+        };
+        
+        $('#saveBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> 保存中...');
+        
+        $.ajax({
+            url: '{{ url_for("schedule_scrape") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                if (response.success) {
+                    showAlert('success', response.message);
+                    updateTaskStatus(formData);
+                } else {
+                    showAlert('danger', response.message);
+                }
+            },
+            error: function() {
+                showAlert('danger', '保存失败，请重试');
+            },
+            complete: function() {
+                $('#saveBtn').prop('disabled', false).html('<i class="fas fa-save"></i> 保存设置');
+            }
+        });
+    });
+    
+    // 加载任务历史
+    loadTaskHistory();
+});
+
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('main').prepend(alertHtml);
+    
+    setTimeout(function() {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+
+function updateTaskStatus(formData) {
+    if (formData.enabled) {
+        const statusHtml = `
+            <div class="text-center">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h6 class="text-success">任务已启用</h6>
+                <p class="mb-1"><strong>时间:</strong> 每天 ${formData.time}</p>
+                <p class="mb-0"><strong>分类:</strong> ${formData.category === 'all' ? '全部分类' : formData.category}</p>
+            </div>
+        `;
+        $('#taskStatus').html(statusHtml);
+    } else {
+        const statusHtml = `
+            <div class="text-center text-muted">
+                <i class="fas fa-pause-circle fa-2x mb-2"></i>
+                <h6>任务已禁用</h6>
+                <p class="mb-0">定时任务已停止</p>
+            </div>
+        `;
+        $('#taskStatus').html(statusHtml);
+    }
+}
+
+function loadTaskHistory() {
+    $.get('{{ url_for("api_stats") }}', function(data) {
+        if (data.recent_history && data.recent_history.length > 0) {
+            let historyHtml = '<div class="list-group list-group-flush">';
+            data.recent_history.forEach(function(record) {
+                const statusClass = record.status === 'success' ? 'success' : 'danger';
+                const statusIcon = record.status === 'success' ? 'check-circle' : 'exclamation-triangle';
+                
+                historyHtml += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${record.category}</strong>
+                            <br>
+                            <small class="text-muted">${record.scraped_at}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-${statusClass}">${record.books_count} 本</span>
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-${statusIcon}"></i> ${record.status}
+                            </small>
+                        </div>
+                    </div>
+                `;
+            });
+            historyHtml += '</div>';
+            $('#taskHistory').html(historyHtml);
+        }
+    });
+}
+</script>
+{% endblock %}
